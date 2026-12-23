@@ -1,0 +1,38 @@
+name: 잔디 채우기
+
+on:
+  schedule:
+    # 매일 22:37 (한국시간) = 13:37 UTC. 정각은 붐벼서 지연되기 쉬워 피함.
+    - cron: "37 13 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "쉬는 날 판정 무시하고 무조건 커밋"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  fill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 커밋 작성자 설정
+        run: |
+          git config user.name  "${{ vars.GIT_NAME  || github.repository_owner }}"
+          git config user.email "${{ vars.GIT_EMAIL || format('{0}+{1}@users.noreply.github.com', github.repository_owner_id, github.repository_owner) }}"
+
+      - name: 랜덤 커밋 만들기
+        env:
+          MIN_COMMITS: ${{ vars.MIN_COMMITS }}
+          MAX_COMMITS: ${{ vars.MAX_COMMITS }}
+          SKIP_CHANCE: ${{ vars.SKIP_CHANCE }}
+          WEEKEND_SKIP_CHANCE: ${{ vars.WEEKEND_SKIP_CHANCE }}
+          FORCE: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '' }}
+        run: python3 scripts/fill.py
+
+      - name: 푸시
+        run: git push
